@@ -1,5 +1,6 @@
 export const errroHandler = (err, req, res, next) => {
-  const statusCode = res.statusCode ? res.statusCode : 500;
+  // A thrown error without a status set is a server error, never a 200.
+  const statusCode = res.statusCode && res.statusCode !== 200 ? res.statusCode : 500;
   res.status(statusCode);
 
   res.json({
