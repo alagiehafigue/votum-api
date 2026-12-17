@@ -1,7 +1,7 @@
 {
-  "name": "idea-drop-api",
+  "name": "votum-api",
   "version": "1.0.0",
-  "description": "A backend api for ideaDrop ",
+  "description": "A backend API for Votum",
   "main": "server.js",
   "type": "module",
   "scripts": {
