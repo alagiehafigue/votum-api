@@ -5,6 +5,20 @@ import { protect } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
+// Tags arrive as an array or a comma separated string.
+const parseTags = (tags) =>
+  typeof tags === "string"
+    ? tags
+        .split(",")
+        .map((tag) => tag.trim())
+        .filter(Boolean)
+    : Array.isArray(tags)
+    ? tags
+    : [];
+
+// Only the person who posted an idea may change or delete it.
+const isOwner = (idea, user) => idea.user?.toString() === user._id.toString();
+
 //@route     Get /api/ideas
 //@description Get all ideas
 //@access       Public
@@ -58,6 +72,7 @@ router.post("/", protect, async (req, res, next) => {
     const { title, summary, description, tags } = req.body || {};
 
     if (!title?.trim() || !summary?.trim() || !description?.trim()) {
+      res.status(400);
       throw new Error("Title, summary and description is required");
     }
 
@@ -65,15 +80,8 @@ router.post("/", protect, async (req, res, next) => {
       title,
       summary,
       description,
-      tags:
-        typeof tags === "string"
-          ? tags
-              .split(",")
-              .map((tag) => tag.trim())
-              .filter(Boolean)
-          : Array.isArray(tags)
-          ? tags
-          : [],
+      tags: parseTags(tags),
+      user: req.user._id,
     });
 
     const savedIdea = await newIdea.save();
@@ -94,12 +102,19 @@ router.delete("/:id", protect, async (req, res, next) => {
       res.status(404);
       throw new Error("Idea Not Found");
     }
-    const idea = await Idea.findByIdAndDelete(id);
+    const idea = await Idea.findById(id);
 
     if (!idea) {
       res.status(404);
       throw new Error("Idea Not Found");
     }
+
+    if (!isOwner(idea, req.user)) {
+      res.status(403);
+      throw new Error("Not authorized to delete this idea");
+    }
+
+    await idea.deleteOne();
     res.json({ message: "Idea is deleted sucessfully" });
   } catch (err) {
     console.log(err);
@@ -120,22 +135,30 @@ router.put("/:id", protect, async (req, res, next) => {
       throw new Error("Idea Not Found");
     }
 
-    const { title, summary, description, tags } = req.body;
+    const { title, summary, description, tags } = req.body || {};
 
     if (!title?.trim() || !summary?.trim() || !description?.trim()) {
+      res.status(400);
       throw new Error("Title, summary and description is required");
     }
 
-    const updatedIdea = await Idea.findByIdAndUpdate(
-      id,
-      {
-        title,
-        summary,
-        description,
-        tags: Array.isArray(tags) ? tags : tags.split(",").map((t) => t.trim()),
-      },
-      { new: true, runValidators: true }
-    );
+    const idea = await Idea.findById(id);
+
+    if (!idea) {
+      res.status(404);
+      throw new Error("Idea Not Found");
+    }
+
+    if (!isOwner(idea, req.user)) {
+      res.status(403);
+      throw new Error("Not authorized to update this idea");
+    }
+
+    idea.title = title;
+    idea.summary = summary;
+    idea.description = description;
+    idea.tags = parseTags(tags);
+    const updatedIdea = await idea.save();
 
     if (!updatedIdea) {
       res.status(400);
