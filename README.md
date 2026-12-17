@@ -1,6 +1,6 @@
 # Votum API
 
-The REST API behind **Votum (IdeaDrop)**, a platform for sharing and browsing startup ideas. It handles user accounts, JWT authentication and idea management.
+The REST API behind **Votum**, a platform for sharing and browsing startup ideas. It handles user accounts, JWT authentication and idea management.
 
 Frontend repository: [votum](https://github.com/alagiehafigue/votum)
 
